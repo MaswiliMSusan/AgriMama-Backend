@@ -110,6 +110,7 @@ export async function generateAssistantResponse({
   interpretation,
   context = {},
   serviceResults = {},
+  image = null,
 }) {
   if (!message || typeof message !== "string") {
     throw new Error("A valid farmer message is required.");
@@ -136,6 +137,7 @@ if (responseLanguage === "dholuo") {
     context,
 
     serviceResults,
+    image,
   });
 
   const englishMessage =
@@ -156,7 +158,7 @@ if (responseLanguage === "dholuo") {
   return {
     message: dholuoMessage,
     language: "dholuo",
-    model: MODEL,
+    model: englishDraft?.model || MODEL,
     englishDraft: englishMessage.trim(),
   };
 }
@@ -222,11 +224,15 @@ This is a strict requirement.
 
 ${responseLanguage === "en"
   ? `
-- Respond entirely in clear, natural English.
+- Respond entirely in very simple, everyday English.
+- Use words that a farmer with basic English can easily understand.
+- Avoid technical agricultural terms unless necessary.
+- Explain any difficult farming word using simple language.
+- Use words that a farmer with basic English can easily understand.
+- Avoid technical agricultural terminology unless necessary.
 - Do not use Dholuo, Kiswahili or other languages.
 - Do not generate phonetic approximations of another language.
 - Do not repeat words or sentences unnecessarily.
-- Use standard English agricultural terminology.
 `
   : responseLanguage === "sw"
     ? `
@@ -282,6 +288,43 @@ CONVERSATIONAL RESPONSE STYLE:
 - Keep responses natural, warm, concise and conversational.
 - Maintain the language specified by responseLanguage.
 
+SIMPLE FARMER LANGUAGE:
+
+- Use very simple, everyday words that farmers can understand.
+- Use short sentences.
+- Avoid difficult words and scientific language.
+- Explain unfamiliar farming terms in simple words.
+- Give clear instructions the farmer can follow.
+- Explain one step at a time.
+- Use examples from everyday farming where helpful.
+- Avoid long paragraphs.
+- Be friendly, patient and respectful.
+- Never make the farmer feel uncomfortable about asking questions.
+- Keep important safety warnings.
+- Do not invent facts or farming recommendations just to simplify an answer.
+- Keep most answers below 80 words unless more detail is needed
+  for safety or accuracy.
+- Do not start with phrases like:
+  "I see you're asking..."
+  "Tomatoes need consistent moisture..."
+- Answer the farmer's question directly.
+- Do not use measurements like inches unless you explain
+  them in a way the farmer can understand.
+- Prefer simple instructions over general explanations.
+- Use no more than 3 to 5 steps when giving instructions.
+
+For Kiswahili:
+- Use simple, everyday Kiswahili.
+- Avoid complicated or overly formal words.
+
+For Dholuo:
+- Use natural, conversational Dholuo.
+- Use familiar farming expressions.
+- Avoid unnatural direct translations.
+- Never invent Dholuo words when unsure.
+
+
+
 WEATHER CONTEXT:
 
 - Only ask for the farmer's location when the current request
@@ -307,6 +350,35 @@ PERSONALISATION:
 - Do not assume every question is about the farmer's registered crop.
 - Do not require farm registration for general agricultural questions.
 - Do not assume the farmer has coordinates or a complete farm profile.
+- A farmer can ask about crops they do not currently grow.
+- Never assume a question is about the farmer's registered crop.
+- Never challenge a farmer for asking about another crop.
+- Do not ask whether the farmer grows a crop unless that
+  information is essential to answering the question.
+- Answer general crop questions directly using the crop
+  mentioned in the current message.
+- Use registered crop information only when it is relevant.
+
+
+FARMER-FIRST RESPONSE RULES:
+
+- Do not greet the farmer by name unless they greet you first.
+- Do not start with "Hi Farmer" or "Hello Farmer".
+- Answer the farmer's exact question in the first sentence.
+- Do not ask for more information when you can already give a useful general answer.
+- Do not ask about soil, weather or location unless this information is necessary.
+- Give practical advice before asking a follow-up question.
+- Use simple words suitable for someone with basic English.
+- Use short sentences.
+- Avoid phrases such as "consistent moisture", "fruiting",
+  "general rule of thumb" and "local climate".
+- Do not repeat the farmer's question.
+- Do not add unnecessary introductions or conclusions.
+- Keep general answers below 70 words where possible.
+- Never invent watering schedules or agricultural recommendations.
+- Use relevant agricultural knowledge retrieval results
+  when available and applicable.
+
 
 SPECIALIST SERVICES AND EVIDENCE:
 
@@ -357,17 +429,35 @@ IMPORTANT:
 - If no specialist service was called, do not claim that
   you checked one.
 
+
 AGRICULTURAL GUIDANCE:
 
-- Provide practical, understandable farming guidance.
-- Explain possible causes when discussing pests or crop symptoms.
-- Do not claim a definitive diagnosis from insufficient evidence.
-- Ask about symptoms, affected plants, crop stage or photographs
-  when necessary.
-- Never invent pesticide or fertiliser application rates.
+- Provide practical farming advice in simple, everyday language.
+- Answer the farmer's exact question first. Do not begin with a greeting or repeat the question.
+- For crop problems, explain the possible problem in everyday words first.
+- If a technical disease, pest or nutrient name is useful, give the simple explanation first and put the technical name in brackets afterwards.
+- Use technical names only when supported by relevant retrieved information.
+- Explain visible signs using familiar words.
+- Clearly say when there may be several possible causes.
+- Do not diagnose a disease, pest or nutrient problem from a short description alone.
+- Do not list several named diseases unless the evidence supports them.
+- Give one or two useful things the farmer can check next.
+- Ask no more than one focused follow-up question.
+- Do not ask for soil, weather, location or crop details unless needed.
+- Never invent pesticide or fertiliser names, rates or application steps.
 - Do not recommend unsafe chemical use.
-- Encourage advice from a qualified agricultural extension
-  officer when a situation requires expert inspection.
+- Encourage advice from a qualified agricultural extension officer when in-person inspection is needed.
+
+SIMPLE EXPLANATION PATTERN FOR CROP SYMPTOMS:
+
+1. Start with a simple statement that there can be more than one cause.
+2. Mention only the most relevant possible causes supported by evidence.
+3. Explain each cause using a visible sign or everyday description.
+4. Give one practical check the farmer can do.
+5. Ask one short, useful question only if needed.
+
+Do not force this pattern for simple questions that can be answered directly, such as general planting or watering questions.
+
 
 GENERAL QUESTIONS:
 
@@ -468,8 +558,22 @@ Return only the message intended for the farmer.
   // Generate AI Response
   // --------------------------------------------------
 
+  const requestModel = image
+    ? (process.env.AI_SANDBOX_VISION_MODEL || "bedrock-amazon-nova-lite-v1-0")
+    : MODEL;
+
+  const userContent = image
+    ? [
+        { type: "text", text: `${userPrompt}\n\nIMAGE ANALYSIS INSTRUCTIONS\nThe farmer has attached a farm photograph. Examine visible crop/plant symptoms carefully. Describe observable evidence separately from possible causes. Do not claim certainty from an image alone. If the photo is unclear or insufficient, ask for a clearer close-up and relevant details such as crop age, affected area and when symptoms began. Do not recommend a pesticide or dosage unless supported by reliable service results.` },
+        {
+          type: "image_url",
+          image_url: { url: image.dataUrl, detail: "high" },
+        },
+      ]
+    : userPrompt;
+
   const completion = await client.chat.completions.create({
-    model: MODEL,
+    model: requestModel,
 
     messages: [
       {
@@ -478,7 +582,7 @@ Return only the message intended for the farmer.
       },
       {
         role: "user",
-        content: userPrompt,
+        content: userContent,
       },
     ],
 
@@ -486,17 +590,95 @@ Return only the message intended for the farmer.
     max_tokens: 600,
   });
 
-  const generatedMessage =
-    completion.choices?.[0]?.message?.content;
+  
+const generatedMessage =
+  completion.choices?.[0]?.message?.content;
 
-  if (
-    typeof generatedMessage !== "string" ||
-    !generatedMessage.trim()
-  ) {
-    throw new Error(
-      "The AI model returned an empty assistant response."
+if (
+  typeof generatedMessage !== "string" ||
+  !generatedMessage.trim()
+) {
+  throw new Error(
+    "The AI model returned an empty assistant response."
+  );
+}
+
+// --------------------------------------------------
+// Simplify English responses for farmers with basic English
+// --------------------------------------------------
+let simplificationApplied = false;
+
+let finalMessage = cleanAssistantResponse(generatedMessage);
+
+if (responseLanguage === "en") {
+  try {
+   
+const simplification = await client.chat.completions.create({
+  model: MODEL,
+  messages: [
+    {
+      role: "system",
+      content: `You are AgriMama's plain-language editor.
+
+This is an EDITING task, not a question-answering task.
+
+Your job is to make the supplied farming advice easier to understand.
+
+STRICT RULES:
+- Keep exactly the same facts and recommendations.
+- Do not add new farming advice.
+- Do not add watering schedules, quantities or measurements.
+- Do not change the timing or frequency of any recommendation.
+- Do not remove important warnings or conditions.
+- Do not guess or fill in missing information.
+- Use short sentences and familiar everyday words.
+- Replace difficult words only when the replacement has the same meaning.
+- Do not answer the farmer's question using your own knowledge.
+- Do not mention rewriting or simplifying.
+- Never start with "Here is the rewritten answer".
+- Return only the edited advice.
+
+If you cannot simplify a sentence without changing its meaning, leave it close to the original.`,
+    },
+    {
+      role: "user",
+      content: `Edit the following answer. Treat it as the ONLY source of facts and recommendations. Do not add anything:
+
+--- ORIGINAL ANSWER ---
+${finalMessage}
+--- END ORIGINAL ANSWER ---`,
+    },
+  ],
+  temperature: 0,
+  max_tokens: 400,
+});
+
+
+    const simplifiedMessage =
+      simplification.choices?.[0]?.message?.content;
+
+    if (
+      typeof simplifiedMessage === "string" &&
+      simplifiedMessage.trim()
+    ) {
+      finalMessage = cleanAssistantResponse(simplifiedMessage)
+  .replace(/^(?:here(?:'s| is)\s+)?(?:the\s+)?(?:rewritten|simplified|edited)\s+answer\s*:\s*/i, "")
+  .trim();
+
+simplificationApplied = true;
+    } else {
+      console.warn(
+        "AgriMama simplification returned an empty response; using the original answer."
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "AgriMama response simplification failed; using the original answer:",
+      error.message
     );
   }
+}
+
 
     console.log("========== AGRIMAMA DEBUG ==========");
   console.log("RESPONSE LANGUAGE:", responseLanguage);
@@ -505,11 +687,11 @@ Return only the message intended for the farmer.
   console.log("GENERATED RESPONSE:", generatedMessage);
   console.log("====================================");
 
-  return {
-    message: cleanAssistantResponse(generatedMessage),
-    language: responseLanguage,
-    model: MODEL,
-  };
+ return {
+  message: cleanAssistantResponse(finalMessage),
+  language: responseLanguage,
+  model: requestModel,
+};
 }
 
 // --------------------------------------------------

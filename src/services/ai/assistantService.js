@@ -81,15 +81,18 @@ async function getRecentMessages(conversationId) {
 
 function getKnowledgeQuery(interpretation, farmerMessage) {
     const values = [
+        // Always include the farmer's actual question.
+        farmerMessage,
+
+        // Include the interpreter's English understanding.
         interpretation?.interpretedMeaning,
-        interpretation?.topic,
-        ...(Array.isArray(interpretation?.topics)
-            ? interpretation.topics
-            : []),
+
+        // Include the crop and pest identified in the message.
         interpretation?.entities?.crop,
         interpretation?.entities?.pest,
     ];
 
+    // Include explicitly identified symptoms.
     const symptoms = interpretation?.entities?.symptoms;
 
     if (Array.isArray(symptoms)) {
@@ -104,14 +107,35 @@ function getKnowledgeQuery(interpretation, farmerMessage) {
         );
     }
 
-    const query = values
-        .filter((value) => typeof value === "string")
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .join(" ");
+    // Include specific topics, but exclude generic labels.
+    const topics = [
+        interpretation?.topic,
+        ...(Array.isArray(interpretation?.topics)
+            ? interpretation.topics
+            : []),
+    ];
 
-    // Prefer the interpreter's English meaning for retrieval.
-    return query || farmerMessage;
+    values.push(
+        ...topics.filter(
+            (topic) =>
+                typeof topic === "string" &&
+                !["general", "crop_health"].includes(
+                    topic.trim().toLowerCase()
+                )
+        )
+    );
+
+    // Remove empty values and duplicates.
+    const uniqueValues = [
+        ...new Set(
+            values
+                .filter((value) => typeof value === "string")
+                .map((value) => value.trim())
+                .filter(Boolean)
+        ),
+    ];
+
+    return uniqueValues.join(" ");
 }
 
 function getKnowledgeResultsCount(data) {
@@ -267,6 +291,9 @@ export async function processAssistantMessage({
     message,
     conversationId = null,
     channel = "dashboard",
+    image = null,
+    imageMimeType = null,
+    imageName = null,
 }) {
     if (
         !authenticatedUser?.farmerId ||
@@ -280,6 +307,18 @@ export async function processAssistantMessage({
     }
 
     const farmerMessage = message.trim();
+
+    if (image && channel !== "dashboard") {
+        throw new Error("Images are only supported in dashboard conversations.");
+    }
+
+    const imageAttachment = image
+        ? {
+            dataUrl: image,
+            mimeType: imageMimeType || image.match(/^data:(image\/(?:jpeg|png|webp));base64,/)?.[1],
+            name: typeof imageName === "string" ? imageName.slice(0, 180) : null,
+        }
+        : null;
 
     if (farmerMessage.length > MAX_MESSAGE_LENGTH) {
         throw new Error(
@@ -373,7 +412,7 @@ export async function processAssistantMessage({
         pendingWeatherLocation?.ambiguousMatches &&
             /^\d+$/.test(farmerMessage)
             ? pendingWeatherLocation.ambiguousMatches[
-                Number(farmerMessage) - 1
+            Number(farmerMessage) - 1
             ] || null
             : null;
 
@@ -550,7 +589,17 @@ export async function processAssistantMessage({
         try {
             const knowledge = await searchAgriMamaKnowledge(
                 knowledgeQuery,
-                5
+                5,
+                {
+                    crop: interpretation?.entities?.crop || null,
+                    excludeUnreviewed: true,
+                }
+            );
+
+            console.log(
+                "\n========== RAW AGRIMAMA KNOWLEDGE DOCUMENTS ==========\n",
+                JSON.stringify(knowledge?.data || knowledge, null, 2),
+                "\n========== END KNOWLEDGE DOCUMENTS ==========\n"
             );
 
             const resultCount = getKnowledgeResultsCount(knowledge);
@@ -566,13 +615,13 @@ export async function processAssistantMessage({
             };
 
             fastify?.log?.info(
-    {
-        knowledgeQuery,
-        resultCount,
-        knowledgeResults: knowledge,
-    },
-    "AgriMama knowledge retrieval details"
-);
+                {
+                    knowledgeQuery,
+                    resultCount,
+                    knowledgeResultsJson: JSON.stringify(knowledge, null, 2),
+                },
+                "AgriMama knowledge retrieval details"
+            );
 
             fastify?.log?.info(
                 { query: knowledgeQuery, resultCount },
@@ -830,6 +879,7 @@ export async function processAssistantMessage({
         },
 
         serviceResults,
+        image: imageAttachment,
     });
 
     const assistantMessage =
@@ -874,31 +924,31 @@ export async function processAssistantMessage({
     // --------------------------------------------------
 
     // --------------------------------------------------
-// Prepare English translation for demo/display
-// --------------------------------------------------
+    // Prepare English translation for demo/display
+    // --------------------------------------------------
 
-let assistantTranslation = null;
+    let assistantTranslation = null;
 
-if (detectedLanguage === "dholuo") {
-    // The English advice was generated before Dholuo translation.
-    // Reuse it instead of translating the Dholuo response back.
-    assistantTranslation = generated?.englishDraft || null;
+    if (detectedLanguage === "dholuo") {
+        // The English advice was generated before Dholuo translation.
+        // Reuse it instead of translating the Dholuo response back.
+        assistantTranslation = generated?.englishDraft || null;
 
-} else if (detectedLanguage === "sw") {
-    // Kiswahili continues using the existing translation flow.
-    try {
-        assistantTranslation =
-            await translateAssistantResponseToEnglish({
-                message: assistantMessage.trim(),
-                language: detectedLanguage,
-            });
-    } catch (error) {
-        fastify?.log?.warn(
-            { err: error },
-            "Assistant response translation failed"
-        );
+    } else if (detectedLanguage === "sw") {
+        // Kiswahili continues using the existing translation flow.
+        try {
+            assistantTranslation =
+                await translateAssistantResponseToEnglish({
+                    message: assistantMessage.trim(),
+                    language: detectedLanguage,
+                });
+        } catch (error) {
+            fastify?.log?.warn(
+                { err: error },
+                "Assistant response translation failed"
+            );
+        }
     }
-}
 
     // --------------------------------------------------
     // Save assistant response

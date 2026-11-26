@@ -50,6 +50,54 @@ function isTestDocument(result) {
   );
 }
 
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+
+const CROP_ALIASES = {
+  tomato: ["tomato", "tomatoes"],
+  tomatoes: ["tomato", "tomatoes"],
+  maize: ["maize", "corn"],
+  corn: ["maize", "corn"],
+  kale: ["kale"],
+};
+
+function containsRequestedCrop(result, crop) {
+  const text = normalizeText(getResultText(result));
+  const requestedCrop = normalizeText(crop);
+
+  if (!text || !requestedCrop) return false;
+
+  const cropTerms = CROP_ALIASES[requestedCrop] || [
+    requestedCrop,
+  ];
+
+  return cropTerms.some((term) => {
+    const pattern = new RegExp(
+      `\\b${escapeRegExp(term)}\\b`,
+      "i"
+    );
+
+    return pattern.test(text);
+  });
+}
+
+
+function isUnreviewedDocument(result) {
+  const text = normalizeText(getResultText(result));
+
+  return (
+    /draft\s*;\s*expert review required/i.test(text) ||
+    /pending expert review/i.test(text) ||
+    /awaiting expert review/i.test(text) ||
+    /unreviewed/i.test(text) ||
+    /not approved for farmer use/i.test(text)
+  );
+}
+
+
 function deduplicateResults(results) {
   const seen = new Set();
 
@@ -67,21 +115,20 @@ function deduplicateResults(results) {
   });
 }
 
+
 function cleanSearchResponse(data, options = {}) {
   const {
     includeTestContent = false,
     deduplicate = true,
+    crop = null,
+    excludeUnreviewed = true,
   } = options;
 
-  // Keep the original object structure and all top-level
-  // metadata. Only transform a recognized results array.
   const resultsKey = ["data", "results", "matches"].find(
     (key) => Array.isArray(data?.[key])
   );
 
   if (!resultsKey) {
-    // The response schema may differ from the expected shape.
-    // Return it unchanged until that schema is confirmed.
     return data;
   }
 
@@ -90,6 +137,21 @@ function cleanSearchResponse(data, options = {}) {
   if (!includeTestContent) {
     results = results.filter(
       (result) => !isTestDocument(result)
+    );
+  }
+
+  // Only retain documents that explicitly mention the crop
+  // asked about by the farmer.
+  if (crop) {
+    results = results.filter(
+      (result) => containsRequestedCrop(result, crop)
+    );
+  }
+
+  // Do not use records that are still awaiting expert review.
+  if (excludeUnreviewed) {
+    results = results.filter(
+      (result) => !isUnreviewedDocument(result)
     );
   }
 

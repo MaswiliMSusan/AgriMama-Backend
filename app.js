@@ -14,6 +14,16 @@ import sessionRoutes from "./src/routes/auth/sessionRoutes.js";
 import staffAuthRoutes from "./src/routes/auth/staffAuth.js";
 import conversationRoutes from "./src/routes/conversations.js";
 import assistantRoutes from "./src/routes/assistant.js";
+import adminDashboardRoutes from "./src/routes/admin/dashboard.js";
+import adminFarmerRoutes from "./src/routes/admin/farmers.js";
+import adminFarmRoutes from "./src/routes/admin/farms.js";
+import adminCropCycleRoutes from "./src/routes/admin/crop-cycles.js";
+import adminObservationRoutes from "./src/routes/admin/observations.js";
+import adminAnalyticsRoutes from "./src/routes/admin/analytics.js";
+import adminDatasetRoutes from "./src/routes/admin/datasets.js";
+import adminUserRoutes from "./src/routes/admin/users.js";
+import multipart from "@fastify/multipart";
+
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 
@@ -46,8 +56,48 @@ const HOST = process.env.HOST || "0.0.0.0";
 app.decorateRequest("authUser", null);
 app.decorateRequest("authSession", null);
 
+await app.register(multipart, {
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10 MB
+    files: 1,
+    fields: 5,
+  },
+});
+
 await app.register(staffAuthRoutes, {
   prefix: "/api/auth/staff",
+});
+
+await app.register(adminDashboardRoutes, {
+  prefix: "/api/admin/dashboard",
+});
+
+await app.register(adminFarmerRoutes, {
+  prefix: "/api/admin/farmers",
+});
+
+await app.register(adminFarmRoutes, {
+  prefix: "/api/admin/farms",
+});
+
+await app.register(adminCropCycleRoutes, {
+  prefix: "/api/admin/crop-cycles",
+});
+
+await app.register(adminObservationRoutes, {
+  prefix: "/api/admin/observations",
+});
+
+await app.register(adminAnalyticsRoutes, {
+  prefix: "/api/admin/analytics",
+});
+
+await app.register(adminDatasetRoutes, {
+  prefix: "/api/admin/datasets",
+});
+
+await app.register(adminUserRoutes, {
+  prefix: "/api/admin/users",
 });
 
 await app.register(sessionRoutes, {
@@ -122,6 +172,32 @@ app.get("/health", async () => {
       database: "disconnected",
       error: error.message,
     };
+  }
+});
+
+app.addHook("onRequest", async (request) => {
+  if (request.url.includes("/api/admin/datasets")) {
+    request.log.info("DEBUG 1: onRequest");
+  }
+});
+
+app.addHook("preParsing", async (request, reply, payload) => {
+  if (request.url.includes("/api/admin/datasets")) {
+    request.log.info("DEBUG 2: preParsing");
+  }
+
+  return payload;
+});
+
+app.addHook("preValidation", async (request) => {
+  if (request.url.includes("/api/admin/datasets")) {
+    request.log.info("DEBUG 3: preValidation");
+  }
+});
+
+app.addHook("preHandler", async (request) => {
+  if (request.url.includes("/api/admin/datasets")) {
+    request.log.info("DEBUG 4: global preHandler");
   }
 });
 

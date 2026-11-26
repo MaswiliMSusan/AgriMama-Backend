@@ -58,9 +58,17 @@ export default async function farmerAuthRoutes(fastify) {
       }
 
       // Only registered farmers can request farmer OTP login.
-      const farmer = await Farmer.findOne({
-        where: { phone },
-      });
+      // Check whether this farmer has an inactive login account
+const existingUser = await User.findOne({
+  where: { farmerId: farmer?.id },
+});
+
+if (existingUser && !existingUser.isActive) {
+  return reply.code(403).send({
+    success: false,
+    message: "Your account has been deactivated. Please contact AgriMama support.",
+  });
+}
 
       if (!farmer) {
         return reply.code(404).send({

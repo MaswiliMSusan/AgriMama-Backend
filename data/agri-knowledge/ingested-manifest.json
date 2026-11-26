@@ -4,55 +4,131 @@
     "ingestionId": "ingest_115fcf7c-5a9c-4e1c-8802-e1b306637e8c",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/1007f3d245cc45c28fdd3ff6e125bd2d.txt",
-    "ingestedAt": "2026-10-13T13:05:48.049Z"
+    "ingestedAt": "2026-10-13T13:05:48.049Z",
+    "sha256": "d887421761b28264d7e0db757081605640af2df98dc0dadc47c0aa061b80046d"
   },
   "maize_varieties_kephis_2022.csv": {
     "status": "completed",
     "ingestionId": "ingest_9e482190-13c4-46d3-a967-59324ef6e3e5",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/c566432d95d2434295e7af45c571fb6c.txt",
-    "ingestedAt": "2026-10-13T13:05:55.722Z"
+    "ingestedAt": "2026-10-13T13:05:55.722Z",
+    "sha256": "574a0b3f7e3630386be876b47f4b54dc7e284ecaf00ed2e35df7cf4aea437504"
   },
   "sweetpotato_varieties_kephis_2022.csv": {
     "status": "completed",
     "ingestionId": "ingest_4e91fdca-bbc8-49de-8d45-9df67a872021",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/00dd4320fbcb43a9a0de11907c365695.txt",
-    "ingestedAt": "2026-10-13T13:06:02.996Z"
+    "ingestedAt": "2026-10-13T13:06:02.996Z",
+    "sha256": "adcdea8d1880935ab8ec7363b2c7ff70c90ff06024b2e49da4b200a83275bf2a"
   },
   "maize_growth_stages_management_draft.csv": {
     "status": "completed",
     "ingestionId": "ingest_c9380eba-c104-4346-9672-0f9277730716",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/cea7bd8f68f84e768cda3c40dfb4eee3.txt",
-    "ingestedAt": "2026-10-13T13:21:45.552Z"
+    "ingestedAt": "2026-10-13T13:21:45.552Z",
+    "sha256": "62394e877c29338a0000508d77bae5ceb0df340ce5db20dbe2073c301ac9ddf2"
   },
   "maize_pest_disease_identification_draft.csv": {
     "status": "completed",
     "ingestionId": "ingest_af4b73fa-169f-4655-9883-0937216f56d5",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/aba3c9c93ddc45b281325595072fa15c.txt",
-    "ingestedAt": "2026-10-13T13:27:13.476Z"
+    "ingestedAt": "2026-10-13T13:27:13.476Z",
+    "sha256": "76835b2ff63ce4f634a4429fd15ddfe0d82674a4ef3d50c9f8c80f5c61810980"
   },
   "maize_weather_crop_risk_interpretation_draft.csv": {
     "status": "completed",
     "ingestionId": "ingest_330d1739-88de-4c9f-ad78-4840e6a60cfb",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/ae11afe5e476444497eb7d93e489a948.txt",
-    "ingestedAt": "2026-10-13T13:30:26.655Z"
+    "ingestedAt": "2026-10-13T13:30:26.655Z",
+    "sha256": "bda41ec16171149e12ba44651dafd60c5c8d9aa80fdc0d6087f8be1e91e6fd9a"
   },
   "source_register_and_attribution.csv": {
+    "ingestionId": "0a87b0cd-18a7-47e4-81c3-e6fafaed91c8",
+    "filename": "source_register_and_attribution.csv",
+    "sha256": "f1a8c576ea15705385aac9d598d45fec45f43a4183d56ffdf5d33727ee5bcadd",
     "status": "completed",
-    "ingestionId": "ingest_194f2eb5-72d5-4e7f-892c-aa26c800e54b",
+    "uploadedAt": "2026-11-26T14:54:30.560Z",
+    "uploader": {
+      "id": "461abe17-9961-4cb1-952b-6e8d6365a3b8",
+      "name": "Admin",
+      "email": "admin@gmail.com"
+    },
+    "fileSize": 4356,
+    "contentType": "text/csv",
+    "checkedAt": "2026-11-26T14:54:33.454Z",
+    "ingestedAt": "2026-11-26T14:54:33.454Z",
+    "aiSandboxId": "ingest_d106bd78-13cf-4672-a905-ec657750cc05",
     "vectorStoreId": "BNW1YJBMCV",
-    "fileId": "knowledge-bases/team-agrimama-ai/94017032ebe74c41922a07aa2ced7d47.txt",
-    "ingestedAt": "2026-10-13T13:21:50.947Z"
+    "fileId": "knowledge-bases/team-agrimama-ai/34c3e86279ff4103843efcc803f7c967.txt",
+    "ingestionResult": {
+      "id": "ingest_d106bd78-13cf-4672-a905-ec657750cc05",
+      "status": "completed",
+      "vector_store_id": "BNW1YJBMCV",
+      "file_id": "knowledge-bases/team-agrimama-ai/34c3e86279ff4103843efcc803f7c967.txt"
+    }
   },
   "sweetpotato_knowledge_cip_cc_by_4.csv": {
     "status": "completed",
     "ingestionId": "ingest_84f2d335-7c35-438d-b016-d1969ff52429",
     "vectorStoreId": "BNW1YJBMCV",
     "fileId": "knowledge-bases/team-agrimama-ai/41e51385e124414faa99bf50c67cde47.txt",
-    "ingestedAt": "2026-10-13T13:27:19.509Z"
-  }
+    "ingestedAt": "2026-10-13T13:27:19.509Z",
+    "sha256": "db295bf05916ea62ccb6b86209b971b21571118edf04fd04ab5cb1804f96fa12"
+  },
+  "history": [
+    {
+      "ingestionId": "0a87b0cd-18a7-47e4-81c3-e6fafaed91c8",
+      "filename": "source_register_and_attribution.csv",
+      "sha256": "f1a8c576ea15705385aac9d598d45fec45f43a4183d56ffdf5d33727ee5bcadd",
+      "status": "completed",
+      "uploadedAt": "2026-11-26T14:54:30.560Z",
+      "uploader": {
+        "id": "461abe17-9961-4cb1-952b-6e8d6365a3b8",
+        "name": "Admin",
+        "email": "admin@gmail.com"
+      },
+      "fileSize": 4356,
+      "contentType": "text/csv",
+      "checkedAt": "2026-11-26T14:54:33.454Z",
+      "ingestedAt": "2026-11-26T14:54:33.454Z",
+      "aiSandboxId": "ingest_d106bd78-13cf-4672-a905-ec657750cc05",
+      "vectorStoreId": "BNW1YJBMCV",
+      "fileId": "knowledge-bases/team-agrimama-ai/34c3e86279ff4103843efcc803f7c967.txt",
+      "ingestionResult": {
+        "id": "ingest_d106bd78-13cf-4672-a905-ec657750cc05",
+        "status": "completed",
+        "vector_store_id": "BNW1YJBMCV",
+        "file_id": "knowledge-bases/team-agrimama-ai/34c3e86279ff4103843efcc803f7c967.txt"
+      }
+    },
+    {
+      "ingestionId": "f0b00e7a-0c83-437a-9272-ba2af34687c6",
+      "filename": "source_register_and_attribution.csv",
+      "status": "completed",
+      "uploadedAt": "2026-11-26T14:44:18.300Z",
+      "uploader": {
+        "id": "461abe17-9961-4cb1-952b-6e8d6365a3b8",
+        "name": "Admin",
+        "email": "admin@gmail.com"
+      },
+      "fileSize": 4356,
+      "contentType": "text/csv",
+      "checkedAt": "2026-11-26T14:44:21.256Z",
+      "ingestedAt": "2026-11-26T14:44:21.256Z",
+      "aiSandboxId": "ingest_57271399-b96e-4c04-9e89-47313d0a42b3",
+      "vectorStoreId": "BNW1YJBMCV",
+      "fileId": "knowledge-bases/team-agrimama-ai/4c070bc69c4b4b268ce0419ef8cf6d5d.txt",
+      "ingestionResult": {
+        "id": "ingest_57271399-b96e-4c04-9e89-47313d0a42b3",
+        "status": "completed",
+        "vector_store_id": "BNW1YJBMCV",
+        "file_id": "knowledge-bases/team-agrimama-ai/4c070bc69c4b4b268ce0419ef8cf6d5d.txt"
+      }
+    }
+  ]
 }

@@ -5,13 +5,16 @@ import { authenticate } from "../middleware/authenticate.js";
 export default async function assistantRoutes(fastify) {
   fastify.post(
     "/assistant/chat",
-    { preHandler: authenticate },
+    { preHandler: authenticate, bodyLimit: 8 * 1024 * 1024 },
     async (request, reply) => {
       try {
         const {
           message,
           conversationId = null,
           channel = "dashboard",
+          image = null,
+          imageMimeType = null,
+          imageName = null,
         } = request.body || {};
 
         if (typeof message !== "string" || !message.trim()) {
@@ -19,6 +22,33 @@ export default async function assistantRoutes(fastify) {
             success: false,
             error: "Please enter a message.",
           });
+        }
+
+        if (image !== null) {
+          if (
+            typeof image !== "string" ||
+            !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image)
+          ) {
+            return reply.code(400).send({
+              success: false,
+              error: "Invalid image. Please upload a JPG, PNG or WEBP photo.",
+            });
+          }
+
+          if (Buffer.byteLength(image, "utf8") > 7 * 1024 * 1024) {
+            return reply.code(413).send({
+              success: false,
+              error: "The image is too large. Please upload an image smaller than 5 MB.",
+            });
+          }
+
+          const detectedMimeType = image.match(/^data:(image\/(?:jpeg|png|webp));base64,/i)?.[1];
+          if (!detectedMimeType || (imageMimeType && imageMimeType !== detectedMimeType)) {
+            return reply.code(400).send({
+              success: false,
+              error: "The image type could not be verified.",
+            });
+          }
         }
 
         if (
@@ -37,6 +67,9 @@ export default async function assistantRoutes(fastify) {
           message,
           conversationId,
           channel,
+          image,
+          imageMimeType,
+          imageName,
         });
 
         return reply.code(200).send(result);
@@ -52,6 +85,7 @@ export default async function assistantRoutes(fastify) {
           "Assistant conversation not found.",
           "Unsupported conversation channel.",
           "Farmer profile not found.",
+          "Images are only supported in dashboard conversations.",
         ];
 
         if (clientErrors.includes(error.message)) {
