@@ -308,8 +308,8 @@ export async function processAssistantMessage({
 
     const farmerMessage = message.trim();
 
-    if (image && channel !== "dashboard") {
-        throw new Error("Images are only supported in dashboard conversations.");
+    if (image && !["dashboard", "whatsapp"].includes(channel)) {
+        throw new Error("Images are not supported on this channel.");
     }
 
     const imageAttachment = image
@@ -326,7 +326,7 @@ export async function processAssistantMessage({
         );
     }
 
-    if (!["dashboard", "sms"].includes(channel)) {
+    if (!["dashboard", "sms", "whatsapp"].includes(channel)) {
         throw new Error("Unsupported conversation channel.");
     }
 

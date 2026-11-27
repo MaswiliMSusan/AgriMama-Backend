@@ -35,13 +35,12 @@ const ConversationMessage = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: false,
     },
-
     channel: {
       type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: "dashboard",
       validate: {
-        isIn: [["dashboard", "sms"]],
+        isIn: [["dashboard", "sms", "whatsapp"]],
       },
     },
   },

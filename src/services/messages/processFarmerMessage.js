@@ -10,6 +10,7 @@ import CropCycle from "../../models/cropCycle.js";
 import FarmerObservation from "../../models/farmerObservation.js";
 import Conversation from "../../models/conversation.js";
 import ConversationMessage from "../../models/conversationMessage.js";
+import { sendWhatsAppMessage } from "../whatsapp/whatsappService.js";
 
 export async function processFarmerMessage({
   fastify,
@@ -52,23 +53,6 @@ export async function processFarmerMessage({
         requestId,
         consentStatus,
     }) {
-        if (consentStatus !== true) {
-            return {
-                status: "not_sent",
-                reason: "farmer_consent_not_granted",
-            };
-        }
-
-        if (
-            channel !== "sms" ||
-            process.env.AT_SMS_ENABLED !== "true"
-        ) {
-            return {
-                status: "not_sent",
-                reason: "sms_disabled_or_other_channel",
-            };
-        }
-
         if (!recommendation?.actionCode) {
             return {
                 status: "not_sent",
@@ -110,10 +94,12 @@ export async function processFarmerMessage({
             };
         }
 
-        const delivery = await sendFarmerSms({
+        const delivery = await sendFarmerChannelMessage({
             phone,
             message: response.message,
+            channel,
             requestId,
+            consentStatus,
         });
 
         if (!delivery.success) {
@@ -124,7 +110,7 @@ export async function processFarmerMessage({
                     error: delivery.error,
                     statusCode: delivery.statusCode,
                 },
-                "AgriMama recommendation SMS submission failed."
+                "AgriMama recommendation message delivery failed."
             );
 
             return {
@@ -141,6 +127,44 @@ export async function processFarmerMessage({
         };
     }
 
+    async function sendFarmerChannelMessage({
+  phone,
+  message,
+  channel,
+  requestId,
+  consentStatus,
+}) {
+  if (channel === "sms") {
+    if (consentStatus !== true) {
+      return {
+        success: false,
+        status: "not_sent",
+        reason: "farmer_consent_not_granted",
+      };
+    }
+
+    if (process.env.AT_SMS_ENABLED !== "true") {
+      return {
+        success: false,
+        status: "not_sent",
+        reason: "sms_disabled",
+      };
+    }
+
+    return sendFarmerSms({ phone, message, requestId });
+  }
+
+  if (channel === "whatsapp") {
+    return sendWhatsAppMessage({ phone, message });
+  }
+
+  return {
+    success: false,
+    status: "not_sent",
+    reason: "unsupported_channel",
+  };
+}
+
     async function sendClarificationSms({
         phone,
         question,
@@ -148,30 +172,12 @@ export async function processFarmerMessage({
         requestId,
         consentStatus,
     }) {
-        if (consentStatus !== true) {
-            return {
-                enabled: false,
-                success: false,
-                status: "not_sent",
-                reason: "farmer_consent_not_granted",
-            };
-        }
-
-        if (
-            process.env.AT_SMS_ENABLED !== "true" ||
-            channel !== "sms"
-        ) {
-            return {
-                enabled: false,
-                success: false,
-                status: "not_sent",
-            };
-        }
-
-        const result = await sendFarmerSms({
+        const result = await sendFarmerChannelMessage({
             phone,
             message: question,
+            channel,
             requestId,
+            consentStatus,
         });
 
         if (!result.success) {
@@ -181,7 +187,7 @@ export async function processFarmerMessage({
                     status: result.status,
                     error: result.error,
                 },
-                "AgriMama clarification SMS submission failed."
+                "AgriMama clarification message delivery failed."
             );
         }
 
@@ -203,7 +209,9 @@ export async function processFarmerMessage({
         }
 
         // Only server-side entry points may select a source.
-        if (source !== "sms_webhook" && source !== "dashboard") {
+        if (
+            !["sms_webhook", "whatsapp_webhook", "dashboard"].includes(source)
+        ) {
             return {
                 statusCode: 403,
                 body: {
@@ -214,15 +222,20 @@ export async function processFarmerMessage({
         }
 
         let normalizedPhone;
-        const channel = source === "sms_webhook" ? "sms" : "dashboard";
+        const channel =
+            source === "sms_webhook"
+                ? "sms"
+                : source === "whatsapp_webhook"
+                    ? "whatsapp"
+                    : "dashboard";
 
-        if (source === "sms_webhook") {
+        if (source === "sms_webhook" || source === "whatsapp_webhook") {
             if (typeof phone !== "string" || !phone.trim()) {
                 return {
                     statusCode: 400,
                     body: {
                         success: false,
-                        error: "phone is required for inbound SMS.",
+                        error: "phone is required for inbound messages.",
                     },
                 };
             }

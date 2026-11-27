@@ -23,6 +23,7 @@ import adminAnalyticsRoutes from "./src/routes/admin/analytics.js";
 import adminDatasetRoutes from "./src/routes/admin/datasets.js";
 import adminUserRoutes from "./src/routes/admin/users.js";
 import multipart from "@fastify/multipart";
+import whatsappInboundRoutes from "./src/routes/whatsappInbound.js";
 
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
@@ -106,6 +107,10 @@ await app.register(sessionRoutes, {
 
 await app.register(farmerAuthRoutes, {
   prefix: "/api/auth/farmer",
+});
+
+await app.register(whatsappInboundRoutes, {
+    prefix: "/api",
 });
 
 await app.register(decisionRoutes, {
