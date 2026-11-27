@@ -57,18 +57,11 @@ export default async function farmerAuthRoutes(fastify) {
         });
       }
 
+ 
       // Only registered farmers can request farmer OTP login.
-      // Check whether this farmer has an inactive login account
-const existingUser = await User.findOne({
-  where: { farmerId: farmer?.id },
-});
-
-if (existingUser && !existingUser.isActive) {
-  return reply.code(403).send({
-    success: false,
-    message: "Your account has been deactivated. Please contact AgriMama support.",
-  });
-}
+      const farmer = await Farmer.findOne({
+        where: { phone },
+      });
 
       if (!farmer) {
         return reply.code(404).send({
@@ -76,6 +69,19 @@ if (existingUser && !existingUser.isActive) {
           message: "No farmer account found for this phone number.",
         });
       }
+
+      // Check whether this farmer has an inactive login account.
+      const existingUser = await User.findOne({
+        where: { farmerId: farmer.id },
+      });
+
+      if (existingUser && !existingUser.isActive) {
+        return reply.code(403).send({
+          success: false,
+          message: "Your account has been deactivated. Please contact AgriMama support.",
+        });
+      }
+
 
       // Limit requests to five per phone number per hour.
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
