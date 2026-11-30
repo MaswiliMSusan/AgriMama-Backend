@@ -113,9 +113,32 @@ function formatServiceResults(serviceResults = {}) {
 function isSimpleConversationalMessage(message = "") {
   const normalized = String(message).toLowerCase().trim()
     .replace(/[.!?,]+$/g, "")
-    .replace(/\s+/g, " ");
+    .replace(/\\s+/g, " ");
 
-  return /^(?:hi|hello|hey|good morning|good afternoon|good evening|how are you|how are you doing|thanks|thank you|thank you very much|goodbye|bye|see you)(?:\s+(?:agrimama|there|everyone|friend))?$/.test(normalized);
+  return /^(?:hi|hello|hey|habari|mambo|niaje|sasa|good morning|good afternoon|good evening|how are you|how are you doing|thanks|thank you|thank you very much|asante|asante sana|goodbye|bye|see you)(?:\\s+(?:agrimama|there|everyone|friend))?$/.test(normalized);
+}
+
+// Do not send greetings or short conversational replies to the
+// agricultural-advice editor, even when the farmer uses another language.
+function isSimpleConversationalResponse(message = "") {
+  const normalized = String(message).toLowerCase().trim().replace(/\\s+/g, " ");
+  if (!normalized || normalized.length > 220) return false;
+
+  return /^(?:(?:hi|hello|hey|good morning|good afternoon|good evening)[!,. ]*)?(?:how can i help(?: you)?(?: today)?|what can i help(?: you)? with|how are you(?: doing)?|welcome(?: to agrimama)?|i am here to help(?: you)?(?: with farming)?|how may i help(?: you)?)[?!. ]*$/i.test(normalized) ||
+    /^(?:thank you|thanks|you are welcome|you’re welcome|you're welcome|karibu|asante)(?:[!,. ]+.{0,100})?$/i.test(normalized);
+}
+
+// Guard against the editor returning instructions or commentary instead
+// of edited advice. In that case, keep the original generated response.
+function isEditorCommentary(message = "") {
+  const normalized = String(message).toLowerCase();
+  return [
+    "there is no farming advice to edit",
+    "the original answer does not provide any information",
+    "appears to be a greeting or an introduction",
+    "i will return an empty response",
+    "as per the instructions, i will not add any new information",
+  ].some((phrase) => normalized.includes(phrase));
 }
 
 // --------------------------------------------------
@@ -637,7 +660,13 @@ let simplificationApplied = false;
 
 let finalMessage = cleanAssistantResponse(generatedMessage);
 
-if (responseLanguage === "en" && !isSimpleConversationalMessage(message)) {
+const shouldSimplify =
+  responseLanguage === "en" &&
+  !image &&
+  !isSimpleConversationalMessage(message) &&
+  !isSimpleConversationalResponse(finalMessage);
+
+if (shouldSimplify) {
   try {
    
 const simplification = await client.chat.completions.create({
@@ -690,11 +719,18 @@ ${finalMessage}
       typeof simplifiedMessage === "string" &&
       simplifiedMessage.trim()
     ) {
-      finalMessage = cleanAssistantResponse(simplifiedMessage)
-  .replace(/^(?:here(?:'s| is)\s+)?(?:the\s+)?(?:(?:rewritten|simplified|edited)\s+(?:answer|advice|version))\s*:\s*/i, "")
-  .trim();
+      const cleanedSimplification = cleanAssistantResponse(simplifiedMessage)
+        .replace(/^(?:here(?:'s| is)\\s+)?(?:the\\s+)?(?:(?:rewritten|simplified|edited)\\s+(?:answer|advice|version))\\s*:\\s*/i, "")
+        .trim();
 
-simplificationApplied = true;
+      if (cleanedSimplification && !isEditorCommentary(cleanedSimplification)) {
+        finalMessage = cleanedSimplification;
+        simplificationApplied = true;
+      } else {
+        console.warn(
+          "AgriMama simplification returned editing commentary; using the original answer."
+        );
+      }
     } else {
       console.warn(
         "AgriMama simplification returned an empty response; using the original answer."
