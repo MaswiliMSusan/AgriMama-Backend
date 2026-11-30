@@ -679,7 +679,7 @@ export async function processAssistantMessage({
                 const clarification =
                     "I couldn't identify that location. Please share a nearby town or ward and the county.";
 
-                await ConversationMessage.create({
+                const assistantMessageRecord = await ConversationMessage.create({
                     conversationId: conversation.id,
                     sender: "assistant",
                     message: clarification,
@@ -707,6 +707,7 @@ export async function processAssistantMessage({
                     success: true,
                     conversationId: conversation.id,
                     requiresLocation: true,
+                    assistantMessageId: assistantMessageRecord.id,
                     message: {
                         farmer: farmerMessage,
                         assistant: clarification,
@@ -727,7 +728,7 @@ export async function processAssistantMessage({
                 const clarification =
                     `I found a few places with that name. Which one is your farm near?\n${options}\nPlease reply with the number or the full location.`;
 
-                await ConversationMessage.create({
+                const assistantMessageRecord = await ConversationMessage.create({
                     conversationId: conversation.id,
                     sender: "assistant",
                     message: clarification,
@@ -758,6 +759,7 @@ export async function processAssistantMessage({
                     conversationId: conversation.id,
                     requiresLocation: true,
                     locationOptions: lookup.matches.slice(0, 5),
+                    assistantMessageId: assistantMessageRecord.id,
                     message: {
                         farmer: farmerMessage,
                         assistant: clarification,
@@ -802,7 +804,7 @@ export async function processAssistantMessage({
                 interpretation.responseLanguage || "en"
             );
 
-            await ConversationMessage.create({
+            const assistantMessageRecord = await ConversationMessage.create({
                 conversationId: conversation.id,
                 sender: "assistant",
                 message: clarification,
@@ -829,6 +831,7 @@ export async function processAssistantMessage({
                 success: true,
                 conversationId: conversation.id,
                 requiresLocation: true,
+                assistantMessageId: assistantMessageRecord.id,
                 message: {
                     farmer: farmerMessage,
                     assistant: clarification,
@@ -954,7 +957,7 @@ export async function processAssistantMessage({
     // Save assistant response
     // --------------------------------------------------
 
-    await ConversationMessage.create({
+    const assistantMessageRecord = await ConversationMessage.create({
         conversationId: conversation.id,
         sender: "assistant",
         message: assistantMessage.trim(),
@@ -994,6 +997,7 @@ export async function processAssistantMessage({
         success: true,
 
         conversationId: conversation.id,
+        assistantMessageId: assistantMessageRecord.id,
 
         message: {
             farmer: farmerMessage,

@@ -35,12 +35,22 @@ const ConversationMessage = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: false,
     },
+
     channel: {
       type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: "dashboard",
       validate: {
-        isIn: [["dashboard", "sms", "whatsapp"]],
+        isIn: [["dashboard", "sms"]],
+      },
+    },
+
+    // Optional farmer feedback for this specific assistant response.
+    feedbackRating: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      validate: {
+        isIn: [["thumbs_up", "thumbs_down"]],
       },
     },
   },
