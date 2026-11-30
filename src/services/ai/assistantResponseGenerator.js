@@ -48,6 +48,11 @@ function getResponseLanguage(interpretation, context) {
 function cleanAssistantResponse(message) {
   return String(message || "")
     .replace(/\s*\([^)]{15,}\)\s*/g, "")
+    // Remove unwanted editing introductions sometimes added by the language model.
+    .replace(
+      /^\s*(?:here(?:'s| is)\s+)?(?:the\s+)?(?:(?:edited|rewritten|simplified)\s+(?:advice|answer|version)|(?:edited|rewritten|simplified)\s+advice)\s*:\s*/i,
+      ""
+    )
     .trim();
 }
 
@@ -304,9 +309,15 @@ SIMPLE FARMER LANGUAGE:
 - Do not invent facts or farming recommendations just to simplify an answer.
 - Keep most answers below 80 words unless more detail is needed
   for safety or accuracy.
-- Do not start with phrases like:
-  "I see you're asking..."
-  "Tomatoes need consistent moisture..."
+- Start with the useful answer or first practical action immediately.
+- Do not use generic opening phrases such as:
+  "Here are some ways..."
+  "There are several things you can do..."
+  "To answer your question..."
+  "Here is some advice..."
+  "One way to improve this is..."
+- Do not announce that you are about to give advice.
+- Avoid introductory filler; begin with the actual recommendation.
 - Answer the farmer's question directly.
 - Do not use measurements like inches unless you explain
   them in a way the farmer can understand.
@@ -529,6 +540,10 @@ INSTRUCTIONS
 
 Respond directly to the farmer's current message.
 
+Begin with the actual answer or first useful action. Do not use generic lead-ins
+such as "Here are some ways", "There are several things you can do",
+or "To answer your question".
+
 The current message and interpreter results are the source of truth
 for the current task. Use conversation history only to understand
 relevant references and follow-up questions.
@@ -633,6 +648,8 @@ STRICT RULES:
 - Do not guess or fill in missing information.
 - Use short sentences and familiar everyday words.
 - Replace difficult words only when the replacement has the same meaning.
+- Remove generic introductory filler such as "Here are some ways..." or "There are several things you can do..." when it can be removed without losing meaning.
+- Begin with the first useful recommendation or action, not an announcement that advice is coming.
 - Do not answer the farmer's question using your own knowledge.
 - Do not mention rewriting or simplifying.
 - Never start with "Here is the rewritten answer".
@@ -662,7 +679,7 @@ ${finalMessage}
       simplifiedMessage.trim()
     ) {
       finalMessage = cleanAssistantResponse(simplifiedMessage)
-  .replace(/^(?:here(?:'s| is)\s+)?(?:the\s+)?(?:rewritten|simplified|edited)\s+answer\s*:\s*/i, "")
+  .replace(/^(?:here(?:'s| is)\s+)?(?:the\s+)?(?:(?:rewritten|simplified|edited)\s+(?:answer|advice|version))\s*:\s*/i, "")
   .trim();
 
 simplificationApplied = true;
