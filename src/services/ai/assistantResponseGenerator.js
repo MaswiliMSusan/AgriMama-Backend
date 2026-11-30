@@ -107,6 +107,18 @@ function formatServiceResults(serviceResults = {}) {
 }
 
 // --------------------------------------------------
+// Detect short conversational messages that should not be
+// sent through the agricultural-advice simplification step.
+// --------------------------------------------------
+function isSimpleConversationalMessage(message = "") {
+  const normalized = String(message).toLowerCase().trim()
+    .replace(/[.!?,]+$/g, "")
+    .replace(/\s+/g, " ");
+
+  return /^(?:hi|hello|hey|good morning|good afternoon|good evening|how are you|how are you doing|thanks|thank you|thank you very much|goodbye|bye|see you)(?:\s+(?:agrimama|there|everyone|friend))?$/.test(normalized);
+}
+
+// --------------------------------------------------
 // Main Response Generator
 // --------------------------------------------------
 
@@ -625,7 +637,7 @@ let simplificationApplied = false;
 
 let finalMessage = cleanAssistantResponse(generatedMessage);
 
-if (responseLanguage === "en") {
+if (responseLanguage === "en" && !isSimpleConversationalMessage(message)) {
   try {
    
 const simplification = await client.chat.completions.create({
